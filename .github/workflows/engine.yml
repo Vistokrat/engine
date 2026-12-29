@@ -1,0 +1,71 @@
+name: Engine
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check English and Russian documentation
+        shell: bash
+        run: git ls-files --error-unmatch -- {README,HOWTOINSTALL,ICD,CHANGELOG}{,.ru}.md
+      - name: Check version and install dependencies
+        run: |
+          python3 - <<'PY'
+          import os, tomllib
+          from pathlib import Path
+          version = tomllib.loads(Path('Cargo.toml').read_text())['package']['version']
+          if os.environ['GITHUB_REF_TYPE'] == 'tag' and os.environ['GITHUB_REF_NAME'] != 'v' + version:
+              raise SystemExit('Tag does not match Cargo.toml')
+          PY
+          cargo fetch --locked
+      - name: Test rules, persistence, room bridge and rejected moves
+        run: |
+          cargo test --locked --offline
+          cargo run --locked --offline --example vistokrat
+          python3 -B -m unittest -v tests/test_math.py tests/test_practice.py tests/test_unassigned.py
+      - name: Verify the Linux x86_64 ABI and exported Flutter bridge
+        run: |
+          cargo build --locked --offline --release --lib --bin room --bin inspect
+          python3 - <<'PY'
+          import ctypes, re
+          from pathlib import Path
+          library = Path("target/release/libpreferans_engine.so")
+          for file in (library, library.parent / "room"):
+              header = file.read_bytes()[:20]
+              if header[:6] != b"\x7fELF\x02\x01" or int.from_bytes(header[18:20], "little") != 62:
+                  raise SystemExit(f"Wrong Linux x86_64 ABI for {file}")
+          bridge = ctypes.CDLL(str(library.resolve()))
+          getattr(bridge, "frb_pde_ffi_dispatcher_primary")
+          expected, = re.findall(r"FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = (-?\d+);",
+                                 Path("src/frb_generated.rs").read_text())
+          if bridge.frb_get_rust_content_hash() != int(expected):
+              raise SystemExit("Stale Flutter bridge content hash")
+          PY
+      - name: Build Linux package
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          tar -czf engine-linux-x86_64.tar.gz Cargo.toml ICD.md ICD.ru.md -C target/release libpreferans_engine.so room inspect
+          sha256sum engine-linux-x86_64.tar.gz > SHA256SUMS
+          git rev-parse HEAD > engine.commit
+      - name: Save package for this run
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-linux-x86_64
+          path: |
+            engine-linux-x86_64.tar.gz
+            SHA256SUMS
+            engine.commit
+          if-no-files-found: error
+          retention-days: 7
