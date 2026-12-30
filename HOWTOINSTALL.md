@@ -6,7 +6,9 @@ Install stable Rust with Cargo and a C compiler for the bundled SQLite library. 
 
 ## First run
 
-Pair this engine (`0.1.1`) with server `0.2.0`. Verify that the server’s `engine.rev` specifies `v0.1.1`. Rebuild both the server image and its `room` executable together. The [interface contract](ICD.md) explains how the server pins each room’s conditions. Test the bridge with `cargo test --locked --offline --test online_votes` after fetching dependencies.
+Pair this engine (`0.1.1+2`) with server `0.2.1`. Verify that the server’s `engine.rev` specifies `v0.1.1+2`. Rebuild both the server image and its `room` executable together. The [interface contract](ICD.md) explains how the server pins each room’s conditions. Test the bridge with `cargo test --locked --offline --test online_votes` after fetching dependencies.
+
+To roll back, restore server `v0.2.0` together with engine `v0.1.1`. Finish active games before stopping the server. To reproduce the earlier client, use its matching `v0.1.15+31` tag in a separate checkout.
 
 Run these commands from the directory containing [Cargo.toml](Cargo.toml). The first dependency download needs an internet connection.
 
