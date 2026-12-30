@@ -2,6 +2,11 @@
 
 **English** · [Русский](CHANGELOG.ru.md)
 
+## 0.1.1+2
+
+* Updated `serde_json` to 1.0.158 and `bitflags` to 2.13.3. Rules, saved games and the Flutter bridge are unchanged.
+* Server 0.2.1 passes the exact build to `room`. A regression test verifies that earlier and unknown builds cannot change a game. Clients still use online version 0.1.1.
+
 ## 0.1.1
 
 * The mobile bridge reports its compiled engine version and online rules edition without opening SQLite.

@@ -164,6 +164,8 @@ fn mismatched_bridge_refuses_moves_and_views_before_dispatch() {
     }
     for (field, value) in [
         ("engine", json!("0.1.0")),
+        ("engine", json!("0.1.1")),
+        ("engine", json!("0.1.1+3")),
         ("rules_version", json!(2)),
         ("rules_version", json!("1")),
         ("rules", json!({"target":99})),

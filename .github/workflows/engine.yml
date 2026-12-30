@@ -35,8 +35,11 @@ jobs:
           cargo run --locked --offline --example vistokrat
           python3 -B -m unittest -v tests/test_math.py tests/test_practice.py tests/test_unassigned.py
       - name: Verify the Linux x86_64 ABI and exported Flutter bridge
+        shell: bash
         run: |
           cargo build --locked --offline --release --lib --bin room --bin inspect
+          cargo test --locked --offline --release --lib game::bot::tests::matched_deals -- --exact --ignored --nocapture | tee "$RUNNER_TEMP/engine-deals.log"
+          grep -Fq 'test result: ok. 1 passed' "$RUNNER_TEMP/engine-deals.log"
           python3 - <<'PY'
           import ctypes, re
           from pathlib import Path
