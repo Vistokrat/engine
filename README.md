@@ -32,3 +32,7 @@ Keep each rule close to examples of its use. For a new variant, first check whet
 ## Updating documentation
 
 Update both languages in the same commit. Keep commands identical and link to documents in the reader’s language. CI checks that the required pairs are present.
+
+## License
+
+Source code is licensed under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`).
